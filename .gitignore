@@ -1,0 +1,15 @@
+**/target/
+tp3/
+*.rar
+*.log
+**/bin/
+/.project
+/.classpath
+/.settings/
+**/.factorypath
+.mvn/
+mvnw
+mvnw.cmd
+.idea/
+*.iml
+.DS_Store

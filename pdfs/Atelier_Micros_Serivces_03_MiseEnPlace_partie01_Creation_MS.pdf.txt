@@ -1,0 +1,749 @@
+Mastère Professionnel 
+Développement des Systèmes Informatiques et Réseaux (DSIR) 
+
+Atelier Micro-services–03-Mise en place 
+Partie-01-Création d’un MS 
+
+Objectifs 
+
+Réalisation d’une application basée sur les micro services 
+
+1. Créer une application basée sur un seul micro sevice 
+•  Configurer un projet MAVEN avec Spring Boot 
+•  Utiliser Lombok 
+•  Utiliser Spring-Data REST 
+
+• 
+
+2. Créer une application basée sur plusieurs micro sevices: 
+
+•  Configurer un projet MAVEN avec : 
+
+▪ Spring Boot 
+▪ Spring Cloud 
+
+A. Réaliser un premier micro service « client-service » 
+
+1. Utiliser  Spring  Initialzr  pour  préparer  la  squelette  d’un  projet 
+Spring avec MAVEN préconfiguré. Accéder au lien suivant : 
+
+https://start.spring.io/ 
+
+2. Préparer  la  configuration  d’un  projet  Maven  Spring  Boot  ayant  les 
+paramètres suivants : 
+
+•  Group : org.ms 
+•  Artifact : client-service 
+•  Name : client-service 
+•  Package name : org.ms.clientservice 
+
+Ajouter au projet les dépendances suivantes : 
+
+Spring Web : pour Créer des applications Web, y compris RESTful, 
+à l'aide de Spring MVC. Elle utilise Apache Tomcat comme conteneur 
+intégré par défaut. 
+
+• 
+
+• 
+
+•  Spring  Data  JPA :  pour  conserver  les  données  dans  les  BD  SQL 
+
+avec l'API Java Persistence en utilisant Spring Data et Hibernate. 
+
+Atelier_MS_03_MiseEnPlace_Partie_01_Création_MS        -  Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 1 
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+•  H2 Database : pour Fournir une base de données en mémoire rapide 
+qui prend en charge l'API JDBC, avec un faible encombrement (2 Mo). 
+Elle  prend  en  charge  les  BD  embarquées  et  les  BD  gérées  par  un 
+serveur externe. 
+
+•  Lombok : Bibliothèque d'annotations Java qui permet de réduire le 
+
+code passe-partout. 
+
+•  Spring  Boot  DevTools :  pour  Fournir  des  redémarrages  rapides 
+des  applications,  LiveReload  et  des  configurations  pour  une 
+expérience de développement améliorée. 
+
+•  Spring Boot Actuator : Prend en charge les points de terminaison 
+intégrés  (ou  personnalisés)  qui  permettent  de  surveiller  et  de 
+gérer  votre  application,  tels  que  l'état  de  l'application,  les 
+métriques, les sessions, etc. 
+
+•  Eureka  Discovery  Client :  Un  service  basé  sur  REST  pour 
+localiser  des  services  à  des  fins  d'équilibrage  de  charge  et  de 
+basculement des serveurs de niveau intermédiaire. 
+
+Vous  pouvez  obtenir,  aussi,  cette  configuration  du  projet  en  cliquant 
+sur le lien suivant : 
+
+https://start.spring.io/#!type=maven-
+project&language=java&platformVersion=3.3.2&packaging=jar&jv
+mVersion=17&groupId=org.ms&artifactId=client-
+service&name=client-
+service&description=Micro%20service%20pour%20la%20gestion%20
+des%20clients&packageName=org.ms.clientservice&dependencies=
+web,data-jpa,h2,lombok,devtools,actuator,cloud-eureka 
+
+Atelier_MS_03_MiseEnPlace_Partie_01_Création_MS        -  Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 2 
+
+ 
+ 
+3. Appuyer sur le bouton « GENERATE » pour télécharger le projet compressé 
+dans le dossier « D:\Dev\Micro_Services\workspace\micro_services». 
+4. Décompresser le projet et l’ouvrir avec l’EDI « eclipse » (Importer le 
+projet comme un projet Maven. 
+5. Sélectionner le package « org.ms.clientservice » pour créer une nouvelle 
+classe  « Client »  dans  un  sous-package  « entities ».Voici  le  code  de  la 
+classe « Client » : 
+
+package org.ms.clientservice.entities; 
+
+import lombok.AllArgsConstructor; 
+import lombok.Data; 
+import lombok.NoArgsConstructor; 
+import lombok.ToString; 
+
+import jakarta.persistence.Entity; 
+import jakarta.persistence.GeneratedValue; 
+import jakarta.persistence.GenerationType; 
+import jakarta.persistence.Id; 
+
+@Entity 
+
+//Annotations Lombok  
+@Data  
+@NoArgsConstructor  
+@AllArgsConstructor  
+@ToString 
+public class Client { 
+    @Id 
+    @GeneratedValue(strategy = GenerationType.IDENTITY) 
+    private Long id; 
+    private String name; 
+    private String email; 
+} 
+
+6. Créer  une  interface  « ClientRepository »  dans  un  sous-package 
+« repository » ayant le code suivant : 
+
+package org.ms.clientservice.repository; 
+import org.ms.clientservice.entities.Client; 
+import org.springframework.data.jpa.repository.JpaRepository; 
+public interface ClientRepository  extends JpaRepository<Client, Long> {} 
+
+7. Créer une classe « ClientRestController » dans un sous-package « web » 
+ayant le code suivant : 
+
+Atelier_MS_03_MiseEnPlace_Partie_01_Création_MS        -  Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 3 
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+package org.ms.clientservice.web; 
+import org.ms.clientservice.entities.Client; 
+import org.ms.clientservice.repository.ClientRepository; 
+import org.springframework.web.bind.annotation.RestController; 
+import org.springframework.beans.factory.annotation.Autowired; 
+import org.springframework.web.bind.annotation.*; 
+import java.util.List; 
+@RestController 
+public class ClientRestController{ 
+
+    @Autowired 
+    private ClientRepository clientRepository; 
+   @GetMapping(path="/clients") 
+    public List<Client> list() 
+    { 
+        return clientRepository.findAll(); 
+    } 
+    @GetMapping(path="/clients/{id}") 
+    public Client getOne( @PathVariable Long id) 
+    { 
+        return clientRepository.findById( id).get(); 
+    } 
+    @PostMapping(path="/clients") 
+    public Client save(@RequestBody Client client) 
+    { 
+        return clientRepository.save(client); 
+    } 
+    @PutMapping (path="/clients/{id}") 
+    public Client update(@PathVariable Long id,@RequestBody Client client) 
+    { 
+        client.setId(id); 
+        return clientRepository.save(client); 
+    } 
+    @DeleteMapping (path="/clients/{id}") 
+    public void delete( @PathVariable Long id) 
+    { 
+        clientRepository.deleteById( id); 
+    } 
+} 
+
+8. Remarquer  que  l’instruction  «client.setId(id);»  n’est  pas  validée  par 
+eclipse.  La  méthode  n’est  pas  définie  dans  le  code  source  de  la  classe 
+«Client» mais elle sera injectée dans le code pré-compilé via Lombok. Il 
+est nécessaire d’intégrer le framework à eclipse. 
+
+Pour se faire, accéder au lien suivant : 
+
+http://www.jouvinio.net/wiki/index.php/Lombok_Eclipse 
+
+NB : Il s’agit de télécharger un fichier lombok.jar et l’installer 
+
+Atelier_MS_03_MiseEnPlace_Partie_01_Création_MS        -  Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 4 
+
+ 
+9.  Modifier  la  classe  « ClientServiceApplication »  avec  le  code  suivant 
+(pour ajouter des clients dans la base de données H2) : 
+
+package org.ms.clientservice; 
+
+import org.ms.clientservice.entities.Client; 
+import org.ms.clientservice.repository.ClientRepository; 
+import org.springframework.boot.CommandLineRunner; 
+import org.springframework.boot.SpringApplication; 
+import org.springframework.boot.autoconfigure.SpringBootApplication; 
+import org.springframework.context.annotation.Bean; 
+
+   @SpringBootApplication 
+
+   public class ClientServiceApplication { 
+
+      public static void main(String[] args) { 
+         SpringApplication.run(ClientServiceApplication.class, args); 
+      } 
+
+      @Bean 
+      CommandLineRunner start( ClientRepository clientRepository )  
+
+      { 
+          return args -> 
+         { 
+            //Insérer trois clients de test dans la BD 
+          clientRepository.save(new Client(null,"Ali","ali.ms@gmail.com")); 
+          clientRepository.save(new Client(null,"Mariem","Mariem.ms@gmail.com")); 
+          clientRepository.save(new Client(null,"Mohamed","Mohamed.ms@gmail.com")); 
+
+            //Afficher les clients existants dans la BD 
+          for (Client client : clientRepository.findAll()) 
+               { 
+                  System.out.println(client.toString()); 
+               } 
+         }; 
+      } 
+   } 
+
+10. Avant  d’exécuter  le  service  « client-service »,  éditer  le  fichier 
+« application.properties » afin de : 
+
+a. Spécifier le nom de la base de données H2 :client-db 
+b. donner un numéro de port pour le serveur web : 8081 
+c. donner un nom à l’application : client-service 
+d. désactiver la fonction d’enregistrement au registre EUREKA 
+
+Remplacer le code existant par ceci : 
+
+Atelier_MS_03_MiseEnPlace_Partie_01_Création_MS        -  Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 5 
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+spring.datasource.url=jdbc:h2:mem:client-db 
+server.port=8081 
+spring.application.name=client-service 
+spring.cloud.discovery.enabled=false 
+
+11. Lancer, maintenant, l’exécution du service « client-service » : 
+
+12. Accéder à la base de données H2 à travers l’adresse : 
+
+http://localhost:8081/h2-console/ 
+
+Atelier_MS_03_MiseEnPlace_Partie_01_Création_MS        -  Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 6 
+
+ 
+ 
+ 
+ 
+13. Afficher la liste des clients en mode web sur le lien suivant : 
+
+http://localhost:8081/clients 
+
+14. Tester les fonctionnalités du service « client-service » avec l’outil 
+« ARC » : Tester les méthodes GET, POST, PUT et DELETE. 
+15. Utilisant, maintenant, le module « Spring Data REST » pour exposer les 
+données directement à partir du repository : 
+
+a. Commenter 
+
+l’annotation 
+
+«@RestController» 
+
+dans 
+
+la 
+
+classe 
+
+« ClientRestController ». Enregistrer et relancer l’URL : 
+
+http://localhost:8081/clients 
+
+   Remarquer la ressource demandée est introuvable et le retour du code 
+404 : 
+
+Atelier_MS_03_MiseEnPlace_Partie_01_Création_MS        -  Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 7 
+
+ 
+ 
+b. Puisqu’on  a  désactivé  le  contrôleur,  et  que  le  micro-service  ne 
+dispose  que  des  méthodes  CRUD,  il  est  possible  donc  d’exposer  ces 
+méthodes en mode web comme un service web directement à partir du 
+repository. Pour se faire, ajouter la dépendance suivante (Spring 
+Data Rest) qui fait partie du projet global Spring Data et facilite 
+la  création  de  services  Web  REST  hypermédias  basés  sur  les 
+référentiels Spring Data. : 
+
+ <dependency> 
+   <groupId>org.springframework.boot</groupId> 
+   <artifactId>spring-boot-starter-data-rest</artifactId> 
+ </dependency> 
+
+c. Enregistrer , redémarrer l’application et relancer l’URL : 
+
+http://localhost:8081/clients 
+
+et  remarquer,  maintenant,  une  nouvelle  réponse  d’un  service  web 
+hypermédia  qui  présente  un  ensemble  de  liens  pour  diverses 
+opérations (selon le principe HATEOAS) : 
+
+Atelier_MS_03_MiseEnPlace_Partie_01_Création_MS        -  Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 8 
+
+ 
+ 
+ 
+ 
+ 
+Atelier_MS_03_MiseEnPlace_Partie_01_Création_MS        -  Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 9 
+
+ 
+ 
+ 
+d. Remarquer  cette  gestion  de pagination  et  de tri  en 
+
+tapant les URLs suivantes : 
+
+•  http://localhost:8081/clients?page=0&size=2 
+•  http://localhost:8081/clients?page=0&size=3&sort=name,desc 
+
+Atelier_MS_03_MiseEnPlace_Partie_01_Création_MS        -  Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 10 
+
+ 
+ 
+16. Remarquer que la valeur de l’id n’est pas exposée. Pour exposer l’id, 
+il  suffit  de  spécifier  ceci  implicitement  en  utilisant  un  bean  de 
+configuration de type «RepositoryRestConfiguration » . Changer, alors, 
+le nouveau code de la classe « ClientServiceApplication » : 
+
+package org.ms.clientservice; 
+
+import org.ms.clientservice.entities.Client; 
+import org.ms.clientservice.repository.ClientRepository; 
+import org.springframework.boot.CommandLineRunner; 
+import org.springframework.boot.SpringApplication; 
+import org.springframework.boot.autoconfigure.SpringBootApplication; 
+import org.springframework.context.annotation.Bean; 
+import org.springframework.data.rest.core.config.RepositoryRestConfiguration; 
+
+   @SpringBootApplication 
+
+   public class ClientServiceApplication { 
+
+      public static void main(String[] args) { 
+         SpringApplication.run(ClientServiceApplication.class, args); 
+      } 
+      @Bean 
+
+      CommandLineRunner start(ClientRepository clientRepository, 
+RepositoryRestConfiguration 
+repositoryRestConfiguration  ) 
+      { 
+
+repositoryRestConfiguration.exposeIdsFor(Client.class); 
+         return args -> 
+         { 
+            //Insérer trois clients de test dans la BD 
+            clientRepository.save(new Client(null,"Ali","ali.ms@gmail.com")); 
+            clientRepository.save(new Client(null,"Mariem","Mariem.ms@gmail.com")); 
+            clientRepository.save(new Client(null,"Mohamed","Mohamed.ms@gmail.com")); 
+
+            //Afficher les clients existants dans la BD 
+            for (Client client : clientRepository.findAll()) 
+               { 
+                  System.out.println(client.toString()); 
+               } 
+         }; 
+      } 
+   } 
+
+Atelier_MS_03_MiseEnPlace_Partie_01_Création_MS        -  Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 11 
+
+ 
+ 
+ 
+ 
+         
+ 
+ 
+ 
+ 
+ 
+ 
+17. Enregistrer  pour  redémarrer  l’application  et  visualiser  la  liste  des 
+clients : 
+
+18. Définir,  dans  l’interface  « ClientRepository »,  une  méthode  de 
+recherche de clients par « name » : 
+
+@RestResource (path="/byName") 
+
+Page<Client> findByNameContains(@Param("mc") String name , Pageable pageable); 
+
+Atelier_MS_03_MiseEnPlace_Partie_01_Création_MS        -  Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 12 
+
+ 
+ 
+ 
+NB :  
+
+•  Ajouter les instructions « import » nécessaires. 
+•  Pour 
+
+« Pageable », 
+
+l’interface 
+
+choisir 
+
+le 
+
+package : 
+
+« org.springframework.data.domain » 
+
+19. Tester cette fonctionnalité à travers l’url suivante pour chercher le 
+client « Ali » : 
+
+http://localhost:8081/clients/search/byName?mc=Ali 
+
+Atelier_MS_03_MiseEnPlace_Partie_01_Création_MS        -  Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 13 
+
+ 
+ 
+20. Une bonne façon d’explorer les possibilités offertes par spring data 
+rest est d’utiliser un explorateur HAL (Hypertext Application 
+Language). Il suffit d’ajouter la dépendance suivante : 
+
+<dependency> 
+     <groupId>org.springframework.data</groupId> 
+     <artifactId>spring-data-rest-hal-browser</artifactId> 
+     <version>3.3.9.RELEASE</version> 
+</dependency> 
+
+Enregistrer et redémarrer l’application puis lancer l’URL suivante : 
+
+http://localhost:8081/browser/index.html 
+
+Ceci  permet  d’accéder  à  un  outil  web  pour  explorer  l’API  REST,  naviguer 
+dans l’application et créer de nouvelles ressources: 
+
+Passer aux tests : 
+
+Par exemple : 
+
+•  Taper  dans  la  zone  « Explorer » l’url  suivante n’afficher  que  la 
+
+première page contenant uniquement 2 clients: 
+
+http://localhost:8081/clients?page=0&size=2 
+
+Atelier_MS_03_MiseEnPlace_Partie_01_Création_MS        -  Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 14 
+
+ 
+ 
+ 
+•  Interpréter la réponse et tester les liens exposés : 
+
+o  first 
+o  self 
+o  next 
+o  last 
+o  profile 
+o  search 
+
+•  Utiliser l’outil HAL Explorer pour ajouter un nouveau client : 
+
+o  Cliquer  sur  un  lien  de  la  colonne  NON-GET  et  de  la  ligne 
+
+« self » pour afficher le formulaire suivant : 
+
+Atelier_MS_03_MiseEnPlace_Partie_01_Création_MS        -  Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 15 
+
+ 
+ 
+ 
+o  Saisir les éléments suivants d’un nouveau client : 
+
+▪  Name= « Saleh » 
+▪  Id = « 5 » 
+▪  Email = « Saleh.ms@gmail.com » 
+
+o  Choisir l’action « POST » et lancer la requête 
+o  Vérifier l’insertion, de nouveau dans la zone «Explorer», l’url 
+
+suivante : 
+
+http://localhost:8081/clients 
+
+•  Réaliser une opération de mise à jour pour changer le nom « Ali » par 
+
+« Samir » pour le client ayant l’id =1 
+
+•  Réaliser une opération de recherche : 
+
+o  Lancer  l’URL :  http://localhost:8081/clients  dans  la  zone 
+
+« Explorer » 
+
+o  Cliquer  sur  le  lien  GET  de  la  ligne  « search »  dans  la  zone 
+
+« Links » 
+
+Atelier_MS_03_MiseEnPlace_Partie_01_Création_MS        -  Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 16 
+
+ 
+ 
+o  Cliquer sur l’action « GET » du lien « findByNameContains » : 
+
+o  Un  formulaire  s’affiche  pour  spécifier  des  paramètres  de 
+recherche :  Spécifier  le  mot  « Mohamed »  pour  le  paramètre 
+« mc » : 
+
+o  Suivre l’URL et visualiser le résultat. 
+
+Atelier_MS_03_MiseEnPlace_Partie_01_Création_MS        -  Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 17 
+
+ 
+ 
+ 
+B. Intégrer plusieurs micro-services dans une même application  
+
+21. Créer  un  deuxième  micro-service  (un  nouveau  projet),  avec  « Spring 
+Initializr »  nommé  « produit-service »  ayant  la  configuration  référencée 
+par l’url suivante (les mêmes dépendances du premier projet): 
+
+https://start.spring.io/#!type=maven-
+project&language=java&platformVersion=3.3.2&packaging=jar&jv
+mVersion=17&groupId=org.ms&artifactId=produit-
+service&name=produit-
+service&description=Micro%20service%20pour%20la%20gestion%20
+des%20produits&packageName=org.ms.produitservice&dependencie
+s=web,data-jpa,h2,h2,devtools,data-rest,lombok,cloud-
+eureka,actuator 
+
+22. Appuyer sur le bouton « GENERATE » pour télécharger le projet compressé 
+dans le dossier «D:\Dev\Micro_Services\workspace\micro_services». 
+23. Décompresser le projet et l’ouvrir avec l’EDI « eclipse ». 
+24. Sélectionner  le  package  «  org.ms.produitservice  »  pour  une  créer  une 
+classe « entities.Produit » : 
+
+Atelier_MS_03_MiseEnPlace_Partie_01_Création_MS        -  Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 18 
+
+ 
+ 
+ 
+package org.ms.produitservice.entities; 
+
+import lombok.AllArgsConstructor; 
+import lombok.Data; 
+import lombok.NoArgsConstructor; 
+import lombok.ToString; 
+
+import jakarta.persistence.Entity; 
+import jakarta.persistence.GeneratedValue; 
+import jakarta.persistence.GenerationType; 
+import jakarta.persistence.Id; 
+
+@Entity 
+@Data @NoArgsConstructor @AllArgsConstructor @ToString 
+public class Produit { 
+    @Id 
+    @GeneratedValue(strategy = GenerationType.IDENTITY) 
+    private Long id; 
+    private String name; 
+    private double price; 
+    private long quantity; 
+} 
+
+25. Sélectionner  le  package  «  org.ms.produitservice  »  pour  une  créer  une 
+interface « repository.ProduitRepository » : 
+
+package org.ms.produitservice.repository; 
+
+import org.ms.produitservice.entities.Produit; 
+import org.springframework.data.jpa.repository.JpaRepository; 
+import org.springframework.data.rest.webmvc.RepositoryRestController; 
+@RepositoryRestController 
+public interface ProduitRepository extends JpaRepository<Produit,Long> {} 
+
+26.  Prendre 
+
+la 
+« ProduitServiceApplication » pour insérer des produits : 
+
+nouvelle 
+
+version 
+
+une 
+
+de 
+
+classe 
+
+package org.ms.produitservice; 
+
+import org.ms.produitservice.entities.Produit; 
+import org.ms.produitservice.repository.ProduitRepository; 
+import org.springframework.boot.CommandLineRunner; 
+import org.springframework.boot.SpringApplication; 
+import org.springframework.boot.autoconfigure.SpringBootApplication; 
+import org.springframework.context.annotation.Bean; 
+import org.springframework.data.rest.core.config.RepositoryRestConfiguration; 
+@SpringBootApplication 
+public class ProduitServiceApplication { 
+   public static void main(String[] args) { 
+
+Atelier_MS_03_MiseEnPlace_Partie_01_Création_MS        -  Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 19 
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+      SpringApplication.run(ProduitServiceApplication.class, args); 
+   } 
+   @Bean 
+   CommandLineRunner start(ProduitRepository produitRepository, RepositoryRestConfiguration 
+repositoryRestConfiguration) { 
+      repositoryRestConfiguration.exposeIdsFor(Produit.class); 
+      return args -> { 
+         produitRepository.save(new Produit(null, "Lait", 1350, 100)); 
+         produitRepository.save(new Produit(null, "Pain", 230, 20)); 
+         produitRepository.save(new Produit(null, "Yaourt", 460, 555)); 
+
+         produitRepository.findAll().forEach(p -> { 
+            System.out.println(p.getName() + ":" + p.getPrice() + ":" + p.getQuantity()); 
+         }); 
+      }; 
+   } 
+} 
+
+27.  Editer le fichier « application.properties » comme suit : 
+
+server.port=8082 
+spring.application.name=produit-service 
+spring.datasource.url=jdbc:h2:mem:produit-db 
+spring.cloud.discovery.enabled=false 
+
+28.  Lancer l’exécution du micro-service « produit-service » et tester 
+
+son bon fonctionnement à travers l’url : 
+
+http://localhost:8082/produits 
+
+Atelier_MS_03_MiseEnPlace_Partie_01_Création_MS        -  Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 20 
+
+ 
+ 
+Exercice  
+
+29.  Ajouter  la  dépendance  du  hal  browser  au  projet  et  tester  les 
+
+fonctionnalités exposées 
+
+Atelier_MS_03_MiseEnPlace_Partie_01_Création_MS        -  Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 21 
+
+ 
+ 
+ 
+ 
+

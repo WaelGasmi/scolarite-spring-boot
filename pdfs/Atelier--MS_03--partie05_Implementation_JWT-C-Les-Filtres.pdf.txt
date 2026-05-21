@@ -1,0 +1,493 @@
+Mastère Professionnel 
+Développement  des Systèmes Informatiques et Réseaux (DSIR) 
+
+Atelier Micro-services–03-Mise  en place  
+Partie-05-Implémentation de JWT 
+C--Les-Filtres 
+
+Objectifs 
+
+Réaliser un micro-service d’authentification  avec JWT en utilisant Spring  Security 
+
+1. Instaurer un système de sécurité de l’accès aux ressources 
+
+•  Interdire l’accès aux URLs qu’après authentification 
+•  S’authentifier en utilisant les données de la base de données 
+
+• 
+
+2. Configurer la sécurité en mode STATELESS avec JWT 
+
+•  Forcer le mode STATELESS 
+•  Utiliser la dépendance « java-jwt » 
+•  Utiliser un filtre pour la création du JWT (après authentification) 
+•  Utiliser un filtre pour la vérification du JWT (pour l’accès aux 
+
+ressources) 
+
+•  Gérer les autorisations d’un utilisateur authentifié 
+•  Gérer la révocation des JWT 
+
+C.  Utiliser les filtres 
+
+1. Prendre  une  copie  du  projet  «authentification-service-partie05--B-
+stalss_security»  et  le  renommer  «authentification-service-partie05--C-
+filtres» 
+2. Filtre de création de JWT (juste après la saisie des coordonnées du client) 
+
+a) Déclarer la dépendance java-jwt dans le fichier POM.XML : 
+
+<!-- https://mvnrepository.com/artifact/com.auth0/java-jwt --> 
+<dependency> 
+    <groupId>com.auth0</groupId> 
+    <artifactId>java-jwt</artifactId> 
+    <version>3.8.1</version> 
+</dependency> 
+
+b) Le filtre  est une classe qui sera instanciée après avoir  saisi les 
+deux  paramètres  (username  et  password).  Cette  classe  présente  deux 
+méthodes : 
+
+Atelier_MS_03_MiseEnPlace_Partie_05-Implémentation-JWT---C-Les-Filtres  -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 1 
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+• attemptAuthentication : Cette méthode : 
+
+▪  récupère les valeurs de «username» et «password» passés comme 
+
+des paramètres dans la requête. 
+
+▪  puis construit un objet « Authentication » qui sera envoyé au 
+moteur  de  SpringSecurity.  (SpringSecurity  va  chercher  un 
+utilisateur  dans  la  BD  via  UserDetailsService  selon 
+« username »  et  compare  le  password  retourné  de  la  base  de 
+données avec celui retourné par le filtre. Si les deux valeurs 
+sont  égales,  il  appelle  la  deuxième  méthode  du  filtre : 
+successfulAuthentification 
+
+• successfulAuthentification : Cette méthode: 
+
+▪  construit Un  JWT (pour cela  intégrer la  bibliothèque  «java-
+
+jwt » du groupe « auth0 » dans le projet MAVEN) 
+
+▪  met dans le JWT les données de l’utilisateur (username, la date 
+d’expiration, la requête d’origine et la liste de ses rôles) 
+▪  puis  envoie  le  JWT  dans  l’entête  de  la  réponse  reçue  par  le 
+
+client. 
+
+Voici  le  code  du  filtre  de  création  du  jeton  JWT  (dans  un  package 
+«org.ms.authentificationservice.filtres») : 
+
+package org.ms.authentificationservice.filtres; 
+
+import org.springframework.security.authentication.AuthenticationManager; 
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken; 
+import org.springframework.security.core.Authentication; 
+import org.springframework.security.core.AuthenticationException; 
+import org.springframework.security.core.GrantedAuthority; 
+import org.springframework.security.core.userdetails.User; 
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter; 
+
+import com.auth0.jwt.JWT; 
+import com.auth0.jwt.algorithms.Algorithm; 
+
+import jakarta.servlet.FilterChain; 
+import jakarta.servlet.ServletException; 
+import jakarta.servlet.http.HttpServletRequest; 
+import jakarta.servlet.http.HttpServletResponse; 
+
+import java.io.IOException; 
+import java.util.Date; 
+
+public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilter { 
+    private AuthenticationManager authenticationManager; 
+
+    // injecter par constructeur un gestionnaire d'authentication 
+    public JwtAuthenticationFilter(AuthenticationManager authenticationManager) { 
+        this.authenticationManager = authenticationManager; 
+    } 
+
+    @Override 
+    //appelée suite à l'appel du path "/login" 
+    public Authentication attemptAuthentication(HttpServletRequest request, 
+HttpServletResponse response) throws AuthenticationException { 
+       System.out.println("attemptAuthentication"); 
+        //récupérer les paramètres "username" et "password" du path "/login" 
+
+Atelier_MS_03_MiseEnPlace_Partie_05-Implémentation-JWT---C-Les-Filtres  -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 2 
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+        String username= request.getParameter("username"); 
+        String password =request.getParameter("password"); 
+
+        //Construire un objet "Authentification" 
+        UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken = 
+                new UsernamePasswordAuthenticationToken(username, password); 
+        //lancer la procédure d'authentification  
+        // (appeler la méthode "loadUserByUsername" de "UserDetailsService" 
+        return 
+authenticationManager.authenticate(usernamePasswordAuthenticationToken); 
+    } 
+
+    //appelée en cas de l'existence de l'utilisateur dans la BD pour créer le JWT 
+    @Override 
+    protected void successfulAuthentication(HttpServletRequest request, 
+HttpServletResponse response, FilterChain chain, Authentication authResult) throws 
+IOException, ServletException { 
+        System.out.println("successfulAuthentication"); 
+
+         //retourner l'utilisateur authentifié 
+        User user= (User)authResult.getPrincipal();  
+        //récupérer la liste des rôles 
+        String[] roles = new String[user.getAuthorities().size()]; 
+        int index=0; 
+        for (GrantedAuthority gi : user.getAuthorities()) 
+        { 
+
+roles[index]=gi.toString(); 
+index++;           
+
+        }         
+
+        //Choisir un algorithme de cryptage 
+        Algorithm algo = Algorithm.HMAC256("MaClé"); 
+        //Construire le JWT 
+        String jwtAccessToken = JWT.create() 
+                .withSubject(user.getUsername()) // stocker le nom de l'utilisateur 
+                .withExpiresAt(new Date(System.currentTimeMillis()+5*60*1000))   
+                // date d'expiration après 5 minutes 
+                .withIssuer(request.getRequestURL().toString())   
+                //url de la reuête d'origine 
+                //placer la liste des rôles associés à l'utilisateur courant 
+                .withArrayClaim("roles", roles) 
+                .sign(algo); //signer le JWT avec l'algorithme choisi 
+        //Envoyer le JWT dans l'entête de la réponse 
+        response.setHeader("Authorization",jwtAccessToken); 
+    } 
+} 
+
+c) Au  niveau  de  la  classe  «SecurityConfig»,  ajouter  le  filtre 
+«JwtAuthenticationFilter» comme suit (ajouter le code en gras) : 
+
+@Bean 
+
+  public SecurityFilterChain filterChain(HttpSecurity http) throws Exception  
+
+     {      
+
+http.csrf().disable(); //désactiver la protection contre CSRF 
+
+        http.sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS); 
+
+        http.headers().frameOptions().disable(); 
+
+        http.authorizeRequests().requestMatchers("/h2-console/**").permitAll(); 
+        //http.formLogin(); 
+
+http.authorizeRequests().anyRequest().authenticated();  
+
+//Ajouter le filtre 
+ http.addFilter(new 
+JwtAuthenticationFilter(authenticationManager(http.getSharedObject(Authentica
+tionConfiguration.class)))); 
+    return http.build(); 
+
+      } 
+
+Atelier_MS_03_MiseEnPlace_Partie_05-Implémentation-JWT---C-Les-Filtres  -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 3 
+
+ 
+  
+ 
+           
+         
+         
+          
+ 
+ 
+     
+ 
+         
+ 
+     
+     
+ 
+ 
+d) Ajouter, 
+
+dans 
+
+méthode 
+«authenticationManagerBean»  qui  permet  de  retourner  un  objet 
+«AuthenticationManager» : 
+
+«SecurityConfig», 
+
+classe 
+
+la 
+
+la 
+
+@Bean 
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration 
+authenticationConfiguration) throws Exception { 
+        return authenticationConfiguration.getAuthenticationManager(); 
+    } 
+
+e) Redémarrer l’application 
+f) Passer les paramètres d’authentification : 
+
+• Ouvrir l’outil ARC 
+• saisir l’url suivante http://localhost:8089/login en mode POST 
+• Ajouter un header «Content-Type» avec la valeur : 
+
+application/x-www-form-urlencoded 
+
+• dans  le  block  « body »,  éditer  avec  le  format : « application/x-
+
+form-urlencoded », les deux paramètres : 
+
+▪  username=user1 
+▪  password=123 
+
+• Lancer  l’exécution  de  l’URL  et  remarquer  le  résultat  (envoi  du 
+
+jeton JWT dans l’entête de la réponse : 
+
+Atelier_MS_03_MiseEnPlace_Partie_05-Implémentation-JWT---C-Les-Filtres  -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 4 
+
+ 
+ 
+ 
+ 
+g) Explorer le JWT avec le site : jwt.io 
+
+• Copier la valeur du jeton 
+• La coller dans le champ du token « Encoded » 
+• Et visualiser le contenu décodé du jeton : 
+
+▪  "sub" : "user1" 
+▪  "Roles" : ["USER"] 
+▪  "iss": "http://localhost:8089/login", 
+▪  "exp": 1666981215 
+
+Atelier_MS_03_MiseEnPlace_Partie_05-Implémentation-JWT---C-Les-Filtres  -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 5 
+
+ 
+ 
+h) Tester  aussi  l’authentification  avec  l’utilisateur  « user2 »  et 
+
+visualiser la valeur du JWT généré. 
+
+i) Après  cette  authentification,  essayer  d’afficher  la  liste  des 
+utilisateurs  à  travers  le  path  « /users »  et  remarquer  que  l’accès 
+est encore interdit.  
+
+Atelier_MS_03_MiseEnPlace_Partie_05-Implémentation-JWT---C-Les-Filtres  -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 6 
+
+ 
+ 
+ 
+ 
+ 
+j) Il est nécessaire, au moment de l’envoi de la requête de passer le 
+jeton JWT pour être autorisé. Pour cela, ajouter une entête (header) 
+nommée «Authorization» qui présente la valeur du JWT précédée par le 
+suffixe : «Bearer » comme suit : 
+
+k) Remarquer que l’accès reste encore interdit. Il faut que le serveur 
+vérifie le JWT et récupère ses données pour autoriser l’accès. Pour 
+cela, il est nécessaire d’ajouter un deuxième filtre d’autorisation. 
+
+3. Filtre de vérification du JWT (avant d’accéder aux ressources) 
+
+a) Définir un filtre qui s’exécute en premier lieu. Ce filtre est appelé 
+à chaque  requête accédant à une ressource. Donc ajouter le dans la 
+classe «SecurityConfig» comme suit  (Ajouter le code en gras): 
+
+@Bean 
+
+  public SecurityFilterChain filterChain(HttpSecurity http) throws Exception  
+
+     {       
+      http.csrf().disable(); //désactiver la protection contre CSRF 
+
+http.sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS); 
+
+        http.headers().frameOptions().disable(); 
+
+        http.authorizeRequests().requestMatchers("/h2-console/**").permitAll(); 
+        //http.formLogin(); 
+
+      http.authorizeRequests().anyRequest().authenticated();  
+
+      //Ajouter le filtre 
+
+Atelier_MS_03_MiseEnPlace_Partie_05-Implémentation-JWT---C-Les-Filtres  -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 7 
+
+ 
+ 
+ 
+ 
+        
+ 
+         
+ 
+       
+      http.addFilter(new 
+JwtAuthenticationFilter(authenticationManager(http.getSharedObject(AuthenticationCon
+figuration.class)))); 
+
+      http.addFilterBefore(new JwtAuthorizationFilter(), 
+UsernamePasswordAuthenticationFilter.class); 
+
+    return http.build(); 
+
+      } 
+
+b) Définir, ainsi,  la classe du filtre « JwtAuthorizationFilter » dans 
+
+le package «filtres» : 
+
+package org.ms.authentificationservice.filtres; 
+
+import com.auth0.jwt.JWT; 
+import com.auth0.jwt.JWTVerifier; 
+import com.auth0.jwt.algorithms.Algorithm; 
+import com.auth0.jwt.interfaces.DecodedJWT; 
+
+import jakarta.servlet.FilterChain; 
+import jakarta.servlet.ServletException; 
+import jakarta.servlet.http.HttpServletRequest; 
+import jakarta.servlet.http.HttpServletResponse; 
+
+import 
+org.springframework.security.authentication.UsernamePasswordAuthenticationToken; 
+import org.springframework.security.core.GrantedAuthority; 
+import org.springframework.security.core.authority.SimpleGrantedAuthority; 
+import org.springframework.security.core.context.SecurityContextHolder; 
+import org.springframework.web.filter.OncePerRequestFilter; 
+
+import java.io.IOException; 
+import java.util.ArrayList; 
+import java.util.Collection; 
+
+//Classe de filtre utilisé pour intercepter toute requête demandant une ressource 
+public class JwtAuthorizationFilter extends OncePerRequestFilter { 
+    public final String PREFIXE_JWT="Bearer "; 
+    public final String CLE_SIGNATURE ="MaClé"; 
+
+    @Override 
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse 
+response, FilterChain filterChain) throws ServletException, IOException { 
+      // récupérer le header "Authorization" 
+       String authorizationToken = request.getHeader("Authorization"); 
+      // vérifier l'état du header 
+      if (authorizationToken!=null && authorizationToken.startsWith(PREFIXE_JWT)) 
+      { 
+          try { 
+              //récupérer la valeur du JWT 
+              String jwt = authorizationToken.substring(PREFIXE_JWT.length()); 
+              //Préparer une instance du même algorithme de cryptage (HMAC256) 
+              Algorithm algo = Algorithm.HMAC256(CLE_SIGNATURE); 
+              // vérifier la validité du JWT par la vérification de sa signature 
+              JWTVerifier jwtVerifier = JWT.require(algo).build(); 
+              //décoder le JWT 
+              DecodedJWT  decodedJWT =jwtVerifier.verify(jwt); 
+              //récupérer les données du JWT 
+              String username = decodedJWT.getSubject(); 
+              String [] roles = decodedJWT.getClaim("roles").asArray(String.class); 
+              Collection<GrantedAuthority> permessions = new ArrayList<>(); 
+              for (String r:roles) 
+              { 
+
+Atelier_MS_03_MiseEnPlace_Partie_05-Implémentation-JWT---C-Les-Filtres  -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 8 
+
+ 
+       
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+                  permessions.add(new SimpleGrantedAuthority(r)); 
+              } 
+              // construire une authentication 
+              UsernamePasswordAuthenticationToken authenticationToken = new 
+UsernamePasswordAuthenticationToken(username,null,permessions); 
+              // authentifier l'utilisateur pour la requête actuelle              
+SecurityContextHolder.getContext().setAuthentication(authenticationToken); 
+              //passer tu es reconnu 
+              filterChain.doFilter(request,response); 
+          } catch (Exception e) { 
+                response.setHeader("error-message",e.getMessage()); 
+                response.sendError(HttpServletResponse.SC_FORBIDDEN); 
+          } 
+      } 
+      else 
+      { 
+          //passer mais non reconnu 
+          filterChain.doFilter(request,response); 
+      } 
+    } 
+} 
+
+c)  Redémarrer l’application puis afficher, à travers ARC, la liste des 
+utilisateurs en passant dans un header «Authorization» la valeur du 
+JWT généré après authentification préfixée par «Bearer ». 
+
+NB : Si le timeout du JWT est expiré, refaire l’authentification 
+
+d) Essayer de diminuer le timeout du JWT (date d’expiration=1minute) et 
+tester  le  comportement  de  SpringSecurity  après  l’expiration  de  la 
+date de validité du JWT. 
+
+Atelier_MS_03_MiseEnPlace_Partie_05-Implémentation-JWT---C-Les-Filtres  -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 9 
+
+ 
+

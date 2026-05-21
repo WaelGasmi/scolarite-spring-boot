@@ -1,0 +1,447 @@
+Mastère Professionnel 
+Développement  des Systèmes Informatiques et Réseaux (DSIR) 
+
+Atelier Micro-services–03-Mise  en place  
+Partie-04-Spring Security 
+
+Objectifs 
+
+Réaliser un micro-service d’authentification  avec Spring Security 
+
+1. Créer un micro-service pour l’authentification 
+•  Créer les entités « AppUser » et « AppRole » 
+•  Créer les repositories 
+•  Créer les services métier d’authentification 
+•  Créer des services REST 
+
+• 
+
+2. Mettre en place Spring Security: 
+•  Utiliser SpringSecurity 
+•  Encoder les mots de passe 
+
+A. Réaliser un micro service «authentification-service» 
+
+1. Utiliser  Spring  Initialzr  pour  préparer  le  squelette  d’un  projet 
+Spring avec MAVEN préconfiguré. Accéder au lien suivant : 
+
+https://start.spring.io/ 
+
+2. Préparer  la  configuration  d’un  projet  Maven  Spring  Boot  ayant  les 
+paramètres suivants : 
+
+•  Group : org.ms 
+•  Artifact : authentification-service 
+•  Name : authentification-service 
+•  Package name : org.ms.authentification-service 
+
+Ajouter au projet les dépendances suivantes : 
+
+•  Spring Web : pour Créer des applications Web, y compris RESTful, 
+
+à l'aide de Spring MVC. Elle utilise Apache Tomcat comme conteneur 
+
+intégré par défaut. 
+
+•  Spring  Data  JPA :  pour  conserver  les  données  dans  les  BD  SQL 
+
+avec l'API Java Persistence en utilisant Spring Data et Hibernate.  
+
+Atelier_MS_03_MiseEnPlace_Partie _04-Spring Security  -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page  1 
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+•  H2 Database : pour Fournir une base de données en mémoire rapide 
+
+qui prend en charge l'API JDBC, avec un faible encombrement (2 Mo). 
+
+Elle  prend  en  charge  les  BD  embarquées  et  les  BD  gérées  par  un 
+
+serveur externe. 
+
+•  Rest  Repositories :  pour  exposer  des  référentiels  Spring  Data 
+
+sur REST via Spring Data REST. 
+
+•  Lombok : Bibliothèque d'annotations Java qui permet de réduire le 
+
+code passe-partout. 
+
+•  Spring  Boot  DevTools :  pour  Fournir  des  redémarrages  rapides 
+des  applications,  LiveReload  et  des  configurations  pour  une 
+expérience de développement améliorée. 
+
+•  Spring Boot Actuator : Prend en charge les points de terminaison 
+intégrés  (ou  personnalisés)  qui  permettent  de  surveiller  et  de 
+gérer  votre  application,  tels  que  l'état  de  l'application,  les 
+métriques, les sessions, etc. 
+
+•  Spring Security (nouveau) : est un Framework de 
+sécurité léger qui fournit une authentification et 
+un  support  d'autorisation  afin  de  sécuriser  les 
+applications Spring. 
+
+Vous  pouvez  obtenir  cette  configuration  du  projet  en  cliquant  sur  le 
+lien suivant : 
+
+https://start.spring.io/#!type=maven-
+project&language=java&platformVersion=3.3.4&packaging=jar&jv
+mVersion=17&groupId=org.ms&artifactId=authentification-
+service&name=authentification-
+service&description=Demo%20project%20for%20Spring%20Boot&pac
+kageName=org.ms.authentificationservice&dependencies=web,dat
+a-jpa,h2,lombok,data-rest,devtools,actuator,security 
+
+Atelier_MS_03_MiseEnPlace_Partie _04-Spring Security  -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page  2 
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+3. Appuyer sur le bouton « GENERATE » pour télécharger le projet compressé 
+dans le dossier « D:\Dev\Micro_Services\workspace\micro_services». 
+4. Décompresser le projet et l’ouvrir avec l’EDI « eclipse ». 
+5. Commencer 
+le 
+«org.ms.authentificationservice.entities »  : 
+
+entités dans 
+
+package 
+
+créer 
+
+par 
+
+les 
+
+<<AppUser » 
+
+<<AppRole » 
+
+- Long  id 
+- String username 
+- String password 
+
+* 
+
+* 
+
+- Long  id 
+- String roleName 
+
+NB : 
+
+▪  L’attribut « id » est auto généré 
+▪  Pour  la  relation  ManyToMany,  utiliser  une  relation 
+
+unidirectionnelle pilotée par l’entité « AppUser » 
+
+▪  Utiliser  pour  l’annotation  « @ManyToMany »,  ajouter 
+l’attribut « FetchType.EAGER » pour permettre de charger les 
+rôles d’un utilisateur automatiquement. 
+
+▪  Utiliser  Lombok  pour  générer  les  constructeurs,  les 
+
+accesseurs, les modifieurs 
+
+6. Créer 
+«org.ms.authentificationservice.repositories »  : 
+
+repositories 
+
+interfaces 
+
+dans 
+
+les 
+
+le 
+
+package 
+
+▪  AppUserRepository : à laquelle ajouter une méthode « findByUsername ».  
+
+▪  AppRoleRepository : à laquelle ajouter une méthode « findByRoleName ».  
+
+7. Créer, dans le package « org.ms.authentificationservice.services» un 
+service  métier  « UserServiceImpl »  qui  implémente  l’interface 
+« UserService » suivante : 
+
+Atelier_MS_03_MiseEnPlace_Partie _04-Spring Security  -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page  3 
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+package org.ms.authentificationservice.services; 
+
+import org.ms.authentificationservice.entities.AppRole; 
+import org.ms.authentificationservice.entities.AppUser; 
+
+import java.util.List; 
+
+public interface UserService { 
+
+    AppUser addUser (AppUser appUser); 
+    AppRole addRole (AppRole appRole); 
+    void addRoleToUser(String username, String roleName); 
+    AppUser getUserByName(String username); 
+    List<AppUser> getAllUsers(); 
+
+} 
+
+8. Ajouter 
+
+code 
+« AuthentificationServiceApplication » pour : 
+
+nécessaire 
+
+le 
+
+dans 
+
+la 
+
+classe 
+
+• Ajouter un utilisateur «user1» (password=123) 
+• Ajouter un utilisateur «user2»  (password=456) 
+• Ajouter un rôle «USER» 
+• Ajouter un rôle «ADMIN» 
+• Associer à l’utilisateur «user1» le rôle « USER » 
+• Associer à l’utilisateur «user2» les deux rôles «USER» et «ADMIN» 
+
+Puis lancer l’exécution du projet  pour réaliser ces insertions dans 
+la base de données H2. 
+
+NB :  
+
+•  Attribuer à ce micro-service le port «8089 » 
+
+•  Utiliser une base de données H2 « users-db » 
+
+9. Essayer d’accéder à la console de H2 :  
+
+http://localhost:8089/h2-console 
+
+•  Spring  Security  affiche  par  défaut  un  formulaire  d’authentification 
+et invite à saisir un mot de passe (donnée dans la console) pour un 
+utilisateur « user » (par défaut) 
+
+•  Ensuite, spécifier le nom de la base de données H2 (users-db) 
+•  Remarquer  que  Spring  Security  empêche  l’accès  à  cette  page  puisque 
+Spring  Security  utilise  le  type  «STATEFUL»  avec  la  protection 
+« CSRF » : 
+
+Atelier_MS_03_MiseEnPlace_Partie _04-Spring Security  -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page  4 
+
+ 
+ 
+ 
+ 
+ 
+ 
+10. Créer  une  classe  de  configuration  «SecurityConfig»  qui  permet  de 
+spécifier les règles de sécurité (dans un nouveau package «securite»): 
+
+package org.ms.authentificationservice.securite; 
+
+import org.springframework.context.annotation.Bean; 
+import org.springframework.context.annotation.Configuration; 
+import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity; 
+import org.springframework.security.config.annotation.web.builders.HttpSecurity; 
+import 
+org.springframework.security.config.annotation.web.configuration.EnableWebSecurity; 
+import org.springframework.security.web.SecurityFilterChain; 
+
+@Configuration 
+@EnableWebSecurity 
+@EnableGlobalMethodSecurity(securedEnabled = true) 
+public class SecurityConfig     
+{ 
+    @Bean 
+
+  public SecurityFilterChain filterChain(HttpSecurity http) throws Exception  
+
+    { 
+      http.authorizeRequests().anyRequest().permitAll();   
+
+      return http.build(); 
+    } 
+
+} 
+
+Ainsi, autoriser toutes les requêtes. Tester l’exécution et remarquer que 
+l’accès est encore interdit à cause de la protection CSRF : 
+
+11.  Désactiver la protection contre le CSRF : 
+
+@Bean 
+public SecurityFilterChain filterChain(HttpSecurity http) throws Exception  
+ { 
+     http.csrf().disable();//désactiver la protection contre CSRF 
+      http.authorizeRequests().anyRequest().permitAll();   
+
+return http.build(); 
+
+  } 
+
+Atelier_MS_03_MiseEnPlace_Partie _04-Spring Security  -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page  5 
+
+ 
+  
+ 
+ 
+ 
+ 
+ 
+ 
+Redémarrer.  Le  contenu  de  la  page  reste  interdit  à  cause  de  la 
+protection contre les frames : 
+
+12.   Désactiver la protection contre les frames : 
+
+@Bean 
+public SecurityFilterChain filterChain(HttpSecurity http) throws Exception  
+ { 
+    http.csrf().disable(); //désactiver la protection contre CSRF 
+    http.headers().frameOptions().disable(); 
+    http.authorizeRequests().anyRequest().permitAll();   
+    return http.build(); 
+ } 
+
+Redémarrer et visualiser le résultat : 
+
+Atelier_MS_03_MiseEnPlace_Partie _04-Spring Security  -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page  6 
+
+ 
+ 
+ 
+ 
+13.  Ajouter  un  service  REST  «UserServiceREST»  dans  un  le  package 
+«org.ms.authentificationservice.web»  qui  permet  d’afficher  les 
+utilisateurs en format JSON » via l’url suivante : 
+
+http://localhost:8089/users 
+
+Atelier_MS_03_MiseEnPlace_Partie _04-Spring Security  -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page  7 
+
+ 
+ 
+14.  Remarquer  que  les  mots  de  passe  sont  affichés  en  clair.  Pour 
+
+sécuriser ces données, encoder les mots de passe comme suit : 
+
+• Ajouter 
+
+la 
+
+déclaration 
+
+d’un 
+
+encoder 
+
+dans 
+
+la 
+
+classe 
+
+«AuthentificationServiceApplication» la méthode suivante : 
+
+@Bean 
+public PasswordEncoder passwordEncoder() { 
+   return new BCryptPasswordEncoder(); 
+} 
+
+•  Injecter  un  passEncoder  dans  la  classe  « UserServiceImpl » 
+(injection par constructeur d’un objet de type «PasswordEncoder») 
+
+//déclaration d’un attribut    
+private PasswordEncoder passwordEncoder=null; 
+
+//Injection de dépendance par constructeur  
+
+public UserServiceImpl(PasswordEncoder passwordEncoder)  
+{ 
+
+this.passwordEncoder=passwordEncoder;  
+
+} 
+
+•  Puis  encoder  le  mot  de  passe  au  niveau  de  la  méthode 
+
+« addUser » : 
+
+@Override 
+public AppUser addUser(AppUser appUser) { 
+
+    appUser.setPassword(passwordEncoder.encode(appUser.getPassword())); 
+
+    return appUserRepository.save(appUser); 
+} 
+
+• Redémarrer l’application et consulter les utilisateurs : 
+
+Atelier_MS_03_MiseEnPlace_Partie _04-Spring Security  -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page  8 
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Atelier_MS_03_MiseEnPlace_Partie _04-Spring Security  -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page  9 
+
+ 
+ 
+

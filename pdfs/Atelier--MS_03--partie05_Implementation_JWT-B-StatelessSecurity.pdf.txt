@@ -1,0 +1,180 @@
+Mastère Professionnel 
+Développement  des Systèmes Informatiques et Réseaux (DSIR) 
+
+Atelier Micro-services–03-Mise  en place  
+Partie-05-Implémentation de JWT 
+B--StatelessSecurity 
+
+Objectifs 
+
+Réaliser un micro-service  d’authentification  avec JWT en utilisant Spring  Security 
+
+1. Instaurer un système de sécurité de l’accès aux ressources 
+
+•  Interdire l’accès aux URLs qu’après authentification 
+•  S’authentifier en utilisant les données de la base de données 
+
+• 
+
+2. Configurer la sécurité en mode STATELESS avec JWT 
+
+•  Forcer le mode STATELESS 
+•  Utiliser la dépendance « java-jwt » 
+•  Utiliser un filtre pour la création du JWT (après authentification) 
+•  Utiliser un filtre pour la vérification du JWT (pour l’accès aux 
+
+ressources) 
+
+•  Gérer les autorisations d’un utilisateur authentifié 
+•  Gérer la révocation des JWT 
+
+B.  Passer à la stratégie de sécurité STATELESS 
+
+1. Prendre  une  copie  du  projet  «authentification-service-partie05--A-
+session_security »  et  le  renommer  «authentification-service-partie05--B-
+stateless_security» 
+2. Il  est  à  remarquer  ,aussi,  que  la  stratégie  de  sécurité  utilisée  par 
+défaut est STATEFULL (càd c’est le serveur qui stocke et gère les sessions 
+et envoie à chaque client authentifié son SESSION_ID dans une cookie). 
+
+Pour cela : 
+
+•  Activer  la  protection  contre  CSRF  (dans  « SecurityConfig »)  (càd 
+
+commenter l’instruction http.csrf().disable();) 
+
+•  puis   redémarrer l’application 
+•  Appeler l’url : http://localhost:8089/users 
+•  Lorsque le formulaire d’authentification s’affiche, aller à son code 
+source (Inspecter) et remarquer l’existence du champ caché (hidden) 
+pour stocker le token synchronisé « _csrf » : 
+
+Atelier_MS_03_MiseEnPlace_Partie_05-Implémentation-JWT---B-Stateless-Security  -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 1 
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+•  Remplir le formulaire et valider  
+•  Après  authentification,  le  navigateur  affiche  la  liste  des 
+
+utilisateurs: 
+
+o  Inspecter le code source 
+o  Aller au volet «Network » 
+o  Et  visualiser  la  valeur  de  la  SESSION_ID  enregistrée  dans  la 
+cookie dans l’entête de la requête (il s’agit bien de la stratégie 
+STATEFUL) : 
+
+3. Maintenant, passer à la stratégie STATELESS 
+
+a) Désactiver  la  protection  contre  CSRF  pour  utiliser  désormais  les 
+l’instruction 
+
+commentaire 
+
+sur 
+
+le 
+
+enlever 
+(càd 
+tokens 
+http.csrf().disable();)  
+
+b) Au niveau de la classe « SecurityConfig », configurer la sécurité au 
+
+mode STATELESS : 
+
+Atelier_MS_03_MiseEnPlace_Partie_05-Implémentation-JWT---B-Stateless-Security  -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 2 
+
+ 
+ 
+ 
+http.sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS); 
+
+@Bean 
+
+  public SecurityFilterChain filterChain(HttpSecurity http) throws Exception  
+
+     {      
+      http.csrf().disable(); //désactiver la protection contre CSRF 
+       http.sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS); 
+       http.headers().frameOptions().disable(); 
+      //afficher un formulaire d’authentification 
+       http.formLogin(); 
+      http.authorizeRequests().anyRequest().authenticated();  
+
+    return http.build(); 
+
+      } 
+
+c) Redémarrer l’application et tester 
+d) Remarquer  que  la  validation  du  formulaire  d’authentification 
+
+n’aboutit à rien. La session n’est plus là. 
+
+e)  Il faut, donc, gérer l’authentification autrement : 
+• Désactiver l’affichage du formulaire d’authentification 
+
+//http.formLogin(); 
+
+• Et laisser uniquement l’accès à la console de la base de données 
+
+http.authorizeRequests().requestMatchers("/h2-console/**").permitAll(); 
+
+  @Bean 
+
+  public SecurityFilterChain filterChain(HttpSecurity http) throws Exception  
+
+     {        
+      http.csrf().disable(); //désactiver la protection contre CSRF 
+           http.sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS); 
+        http.headers().frameOptions().disable();         
+     http.authorizeRequests().requestMatchers("/h2-console/**").permitAll(); 
+     //http.formLogin(); 
+      http.authorizeRequests().anyRequest().authenticated();  
+
+    return http.build(); 
+
+      } 
+
+• Redémarrer l’application et tester les URLs suivantes : 
+
+▪  http://loclahost:8089/users 
+
+▪  http://localhost:8089/h2-console 
+
+Atelier_MS_03_MiseEnPlace_Partie_05-Implémentation-JWT---B-Stateless-Security  -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 3 
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Atelier_MS_03_MiseEnPlace_Partie_05-Implémentation-JWT---B-Stateless-Security  -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 4 
+
+ 
+ 
+ 
+ 
+

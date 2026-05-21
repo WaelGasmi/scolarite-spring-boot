@@ -1,0 +1,449 @@
+Mastère Professionnel 
+Développement  des Systèmes Informatiques et Réseaux (DSIR) 
+
+Atelier Micro-services–03-Mise  en place  
+Partie-03-Configuration centralisée 
+
+Objectifs 
+
+Réalisation  d’une application basée sur les micro-services avec une  configuration 
+centralisée 
+
+1. Démarrer plusieurs instances d’un micro service 
+
+•  Utiliser plusieurs configurations  
+•  Tester l’équilibrage de charges 
+•  Utiliser un service web REST affichant des propriétés du 
+
+micro-service 
+
+• 
+
+2. Créer un projet pour le micro service de configuration 
+
+•  Associer au projet un repository Git 
+•  Tester l’utilisation de propriétés globales et spécifiques 
+•  Démarrer un micro service avec des propriétés distribuées 
+
+Démarrer  plusieurs  instances  du  micro-service  «produit-
+
+A. 
+service» 
+
+1. Lancer l’exécution du projet «eureka-discovery-service». 
+2. Lancer l’exécution du projet «gateway-service». 
+3. Lancer l’exécution du projet «produit-service». 
+4. Vérifier l’enregistrement du micro-service « produit-service » dans 
+le registre « eureka » avec le port 8082. 
+5. Afficher en mode JSON la liste des produits. 
+6. Essayer de lancer  une deuxième instance du mico-service « produit-
+service ».  Remarquer  que  le  port  est  déjà  utilisé  pour  la  même 
+application. 
+
+Atelier_MS_03_MiseEnPlace_Partie_03-Configuration_Centralisée    -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 1 
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+7. Pour  permettre  l’exécution  en  parallèle  de  plusieurs  instances  du 
+même micro-service : 
+
+•  Arrêter le micro-service «produit-service». 
+•  Créer une configuration personnalisée : 
+
+• Lancer une première instance du micro service «produit-service » en 
+
+définissant une nouvelle configuration comme suit  
+
+Atelier_MS_03_MiseEnPlace_Partie_03-Configuration_Centralisée    -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 2 
+
+ 
+ 
+ 
+ 
+8. Lancer  une  deuxième  instance  du  micro-service  avec  une  deuxième 
+configuration avec le port 8182 
+
+9. Lancer  une  troisième  instance  du  micro-service  avec  une  deuxième 
+configuration avec le port 8282 
+10.  Ainsi,  trois  instances  du  micro-service  «produit-service»  sont 
+démarrées en parallèle : 
+
+Atelier_MS_03_MiseEnPlace_Partie_03-Configuration_Centralisée    -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 3 
+
+ 
+ 
+ 
+ 
+11.  Remarquer  le  triple  enregistrement  du  mico-service  dans  le 
+serveur Eureka. 
+
+12.  Lancer l’url suivante pour consulter la liste des produits : 
+
+http://localhost:8888/PRODUIT-SERVICE/produits 
+
+13.  Pour savoir quelle instance a été utilisée, créer un service REST, 
+dans  le  projet  «produit-service»,  indiquant  le  nom  du  thread 
+correspondant : 
+
+package org.ms.produitservice.web; 
+
+import org.springframework.web.bind.annotation.GetMapping; 
+import org.springframework.web.bind.annotation.RestController; 
+import java.util.Hashtable; 
+import java.util.Map; 
+
+@RestController 
+public class ProduitRestController 
+{ 
+    @GetMapping("/config") 
+    public Map<String,Object> config ()    { 
+        Map<String,Object> params = new Hashtable<>(); 
+            params.put("threadName", Thread.currentThread().toString()); 
+        return params; 
+    } 
+} 
+
+14.  Redémarrer  les  trois  instances  de  « produit-service »  et  lancer 
+plusieurs fois l’url suivante : 
+
+http://localhost:8888/PRODUIT-SERVICE/config 
+
+et  remarquer  cet  équilibrage  de  charge  réalisé  par  la  gateway  pour 
+choisir chaque fois une instance du micro-service : 
+
+Atelier_MS_03_MiseEnPlace_Partie_03-Configuration_Centralisée    -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 4 
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+B.  Utiliser un micro-service de configuration 
+
+Dans  une  architecture  micro-services,  plusieurs  services 
+s'exécutent en même temps, sur des processus différents, avec 
+chacun  sa  propre  configuration  et  ses  propres  paramètres. 
+Spring Cloud Config fournit un support côté serveur et côté 
+client  pour  externaliser  les  configurations  dans  un  système 
+distribué. Grâce au service de configuration, il est possible 
+d'avoir  un  endroit  centralisé  pour  gérer  les  propriétés  de 
+chacun de ces services 
+
+Atelier_MS_03_MiseEnPlace_Partie_03-Configuration_Centralisée    -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 5 
+
+ 
+ 
+ 
+ 
+ 
+15.  Utiliser Spring Initialzr pour préparer le squelette d’un projet 
+Spring avec MAVEN préconfiguré. Accéder au lien suivant : 
+
+https://start.spring.io/ 
+
+16.  Préparer la configuration d’un projet Maven Spring Boot ayant les 
+paramètres suivants : 
+
+•  Group : org.ms 
+•  Artifact : config-service 
+•  Name : config-service 
+•  Package name : org.ms.config-service 
+
+Ajouter au projet les dépendances suivantes : 
+
+Spring Cloud config server : pour centraliser la configuration des 
+micro-services à travers un serveur distribué. 
+
+La configuration de ce projet est donnée à travers l’url suivante : 
+
+https://start.spring.io/#!type=maven-
+project&language=java&platformVersion=3.3.4&packaging=jar&jv
+mVersion=17&groupId=org.ms&artifactId=config-
+service&name=config-
+service&description=Demo%20project%20for%20Spring%20Boot&pac
+kageName=org.ms.config-service&dependencies=cloud-config-
+server 
+
+17.  Appuyer  sur  le  bouton  «GENERATE»  pour  télécharger  le  projet 
+compressé dans le dossier «D:\Dev\Micro_Services\workspace\micro_services» 
+
+18.  Décompresser le projet et l’ouvrir avec l’EDI « eclipse ». 
+
+19.  Ajouter l’annotation «@EnableConfigServer» juste avant la 
+déclaration de la classe « ConfigServiceApplication ». 
+
+20.  Editer le fichier «applications.properties» comme suit: 
+
+server.port=5555 
+spring.cloud.config.server.git.uri=file://${user.home}/cloud-conf 
+
+Atelier_MS_03_MiseEnPlace_Partie_03-Configuration_Centralisée    -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 6 
+
+ 
+ 
+ 
+ 
+21.  Utiliser  GitBash    (outil  windows  pour  passer  des  commandes  sur 
+GitHub) : 
+
+a.  Créer  un  dossier  nommé  «cloud-conf»  sous  «c:\Users\Nom_machine»  
+
+(Nom_machine représente le nom de l’utilisateur de la machine). 
+
+b. Se positionner, en mode DOS, dans ce dossier «cloud-conf» et lancer 
+
+la commande suivante pour initialiser le repository : 
+
+git init 
+
+c. Créer,  dans  le  dossier  «cloud-conf»,  un  fichier  nommé 
+«application.properties»  pour  stocker  les  propriétés  globales( 
+communes à tous les micro-services) et éditer la ligne suivante :  
+
+globalParam=1111 
+
+d. Créer,  aussi  dans  le  dossier  «cloud-conf»  un  fichier  «produit-
+
+service.properties»  pour  stocker  les  propriétés  spécifiques  au 
+micro-service «produit-service». Editer les lignes suivantes : 
+
+spring.datasource.url=jdbc:h2:mem:produit-db 
+
+spring.cloud.discovery.enabled=true 
+
+monParam=555 
+
+email=folen.benfolen@gmail.com 
+
+e. Lancer, consécutivement, les commandes suivantes pour confirmer la 
+
+modification du contenu de repository du git : 
+
+git status 
+
+git add . 
+
+git commit –m " Première configuration "  
+
+Atelier_MS_03_MiseEnPlace_Partie_03-Configuration_Centralisée    -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 7 
+
+ 
+ 
+ 
+f. Lancer  les  urls  suivantes  pour  consulter  les  paramètres  de 
+
+configuration distribués : 
+
+http://localhost:5555/application/master 
+
+http://localhost:5555/produit-service/master 
+
+Atelier_MS_03_MiseEnPlace_Partie_03-Configuration_Centralisée    -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 8 
+
+ 
+ 
+ 
+22.  Modifier le micro-service «produit-service» pour être configuré à 
+partir du micro-service «config-service» : 
+
+a. Ajouter, dans le fichier « pom.xml » du projet « produit-service » 
+
+la dépendance suivante : 
+
+<dependency> 
+   <groupId>org.springframework.cloud</groupId> 
+   <artifactId>spring-cloud-starter-config</artifactId> 
+</dependency> 
+
+b. Renommer 
+
+le 
+
+fichier 
+
+«application.properties» 
+
+par 
+
+«bootstrap.properties» Et l’éditer comme suit : 
+
+c. Démarrer  l’exécution  du  «produit-service»  et  remarquer  l’erreur 
+
+suivante : 
+
+d. Pour  corriger  le  problème  de  démarrage,    ajouter  la  dépendance 
+
+suivante : 
+
+<dependency> 
+   <groupId>org.springframework.cloud</groupId> 
+   <artifactId>spring-cloud-starter-bootstrap</artifactId> 
+</dependency> 
+
+e. Lancer l’exécution  des trois instances différentes et lancer les 
+
+urls suivantes :  
+
+http://localhost:8082/produits 
+
+Atelier_MS_03_MiseEnPlace_Partie_03-Configuration_Centralisée    -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 9 
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+http://localhost:8182/produits 
+
+http://localhost:8282/produits 
+
+23.  Modifier le projet «produit-service» en adoptant, maintenant, une 
+nouvelle version de la classe «ProduitRestController» afin de lire 
+les paramètres de configuration distribués : 
+
+package org.ms.produitservice.web; 
+
+import org.springframework.beans.factory.annotation.Value; 
+import org.springframework.web.bind.annotation.GetMapping; 
+import org.springframework.web.bind.annotation.RestController; 
+
+import java.util.Hashtable; 
+import java.util.Map; 
+
+@RestController 
+public class ProduitRestController { 
+    @Value("${globalParam}") 
+    private int globalParam; 
+    @Value("${monParam}") 
+    private int monParam; 
+    @Value("${email}") 
+    private String email; 
+
+    @GetMapping("config") 
+    public Map<String,Object> config ()    { 
+        Map<String,Object> params = new Hashtable<>(); 
+        params.put("globalParam", globalParam); 
+        params.put("monParam", monParam); 
+        params.put("email", email); 
+        params.put("threadName", Thread.currentThread().toString()); 
+        return params; 
+    } 
+} 
+
+Lancer l’exécution du service REST et visualiser le résultat : 
+
+Atelier_MS_03_MiseEnPlace_Partie_03-Configuration_Centralisée    -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 10 
+
+ 
+ 
+ 
+ 
+ 
+     
+24.    Pour  mettre  à  jour  les  paramètres  de  configuration  en  cas  de 
+changement de valeurs : 
+
+a. Ajouter 
+
+la 
+
+propriété 
+
+suivante 
+
+dans 
+
+le 
+
+fichier 
+
+« bootstrap.properties »  du projet «produit-service» 
+
+management.endpoints.web.exposure.include=* 
+
+b. Redémarrer le micro-service « produit-service » 
+c. Modifier la valeur du paramètre « globalParam » par 2222 
+d. Et rafraîchir l’url « /config ». rien ne se passe 
+e. Ajouter l’annotation « @RefreshScope » avant la déclaration de la 
+
+classe « ProduitRestController » 
+
+f. Modifier,  une  autre  fois,  la  valeur  du  paramètre  « globalParam » 
+
+par 3333 
+
+g. Appeler avec ARC en mode « POST » l’url : 
+
+ http://localhost:8082/actuator/refresh 
+
+h. Puis rafraîchir l’url « /config ». 
+
+25.  Centraliser la configuration du micro service « eureka-discovery-
+service ». 
+26.  Centraliser la configuration du micro service « gateway-service ». 
+
+en cas de problème avec Spring MVC, ajouter la propriété suivante dans 
+le fichier .properties : 
+
+spring.main.web-application-type=reactive 
+
+Atelier_MS_03_MiseEnPlace_Partie_03-Configuration_Centralisée    -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 11 
+
+ 
+ 
+ 
+ 
+ 
+Exercice 
+
+27.  Centraliser la configuration des autres micro services. 
+
+Atelier_MS_03_MiseEnPlace_Partie_03-Configuration_Centralisée    -Mohamed ZAYANI – A.U. 2025/2026 
+
+Page 12 
+
+ 
+ 
+

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Liste des Stages</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background: #f5f5f5; }
+        h1 { color: #333; }
+        table { width: 100%; border-collapse: collapse; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: #4CAF50; color: #fff; }
+        tr:hover { background: #f1f1f1; }
+        .btn { display: inline-block; padding: 6px 12px; background: #2196F3; color: #fff; text-decoration: none; border-radius: 3px; font-size: 14px; }
+        .btn:hover { background: #1976D2; }
+        .addresse { color: #666; font-style: italic; font-size: 13px; }
+    </style>
+</head>
+<body>
+    <h1>Liste des Stages</h1>
+    <p class="addresse" th:if="${not #lists.isEmpty(stages)}" th:text="'Adresse globale : ' + ${stages[0].addresse}"></p>
+    <table>
+        <thead>
+            <tr>
+                <th>Code</th>
+                <th>Sujet</th>
+                <th>Adresse</th>
+                <th>Etudiant</th>
+                <th>Enseignant</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="stage : ${stages}">
+                <td th:text="${stage.code}"></td>
+                <td th:text="${stage.sujet}"></td>
+                <td th:text="${stage.addresse}"></td>
+                <td th:text="${stage.etudiant != null ? stage.etudiant.nom + ' ' + stage.etudiant.prenom : 'N/A'}"></td>
+                <td th:text="${stage.enseignant != null ? stage.enseignant.nom + ' ' + stage.enseignant.prenom : 'N/A'}"></td>
+                <td><a class="btn" th:href="@{'/web/stages/' + ${stage.code}}">Modifier</a></td>
+            </tr>
+        </tbody>
+    </table>
+</body>
+</html>

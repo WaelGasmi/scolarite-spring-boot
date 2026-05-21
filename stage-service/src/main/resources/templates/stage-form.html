@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Modifier Stage</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background: #f5f5f5; }
+        h1 { color: #333; }
+        .card { background: #fff; padding: 24px; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.1); max-width: 600px; }
+        .field { margin-bottom: 16px; }
+        label { display: block; font-weight: bold; margin-bottom: 4px; color: #555; }
+        .value { padding: 8px 0; color: #333; }
+        input[type=text], select { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 3px; box-sizing: border-box; }
+        .btn { padding: 10px 20px; background: #4CAF50; color: #fff; border: none; border-radius: 3px; cursor: pointer; font-size: 14px; }
+        .btn:hover { background: #388E3C; }
+        .btn-cancel { background: #999; margin-left: 8px; text-decoration: none; display: inline-block; padding: 10px 20px; color: #fff; border-radius: 3px; }
+        .btn-cancel:hover { background: #777; }
+        .info { color: #666; font-size: 13px; }
+    </style>
+</head>
+<body>
+    <h1>Modifier Stage</h1>
+    <div class="card">
+        <form th:action="@{'/web/stages/' + ${stage.code}}" method="post">
+            <div class="field">
+                <label>Code</label>
+                <div class="value" th:text="${stage.code}"></div>
+            </div>
+            <div class="field">
+                <label>Etudiant</label>
+                <div class="value" th:text="${stage.etudiant != null ? stage.etudiant.nom + ' ' + stage.etudiant.prenom + ' (' + stage.etudiant.niveau + ')' : 'N/A'}"></div>
+            </div>
+            <div class="field">
+                <label>Adresse</label>
+                <div class="value" th:text="${stage.addresse}"></div>
+            </div>
+            <div class="field">
+                <label for="sujet">Sujet</label>
+                <input type="text" id="sujet" name="sujet" th:value="${stage.sujet}" required>
+            </div>
+            <div class="field">
+                <label for="enseignantCode">Enseignant</label>
+                <select id="enseignantCode" name="enseignantCode">
+                    <option value="">-- Aucun --</option>
+                    <option th:each="ens : ${enseignants}"
+                            th:value="${ens.code}"
+                            th:text="${ens.nom + ' ' + ens.prenom + ' (' + ens.specialite + ')'}"
+                            th:selected="${stage.enseignantCode == ens.code}">
+                    </option>
+                </select>
+            </div>
+            <div>
+                <button type="submit" class="btn">Enregistrer</button>
+                <a href="/web/stages" class="btn-cancel">Annuler</a>
+            </div>
+        </form>
+    </div>
+</body>
+</html>
